@@ -37,13 +37,13 @@ namespace AuraCommerce.Orders.Api.Controllers
                 var result=await orderService.CreateOrderAsync(new CreateOrderRequest(customerId, orderItems, idempotencyKey));
                 if (result.IsSuccess)
                 {
-                    return Created();
+                    return CreatedAtAction(nameof(GetOrder), new { id = result.Value }, new { orderId = result.Value });
                 }
                 return BadRequest();
             }
             
         }
-        [Route("api/orders/{id}")]
+        [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetOrder(Guid id)
         {
             customerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -54,7 +54,14 @@ namespace AuraCommerce.Orders.Api.Controllers
             else
             {
                 var result = await orderService.GetOrderAsync(id, customerId);
-                return Ok(result);
+                if (result.IsSuccess)
+                {
+                    return Ok(result.Value);
+                }
+                else
+                {
+                    return BadRequest();
+                }
             }
         }
     }
