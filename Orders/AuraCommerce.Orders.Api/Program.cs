@@ -24,7 +24,6 @@ if (!string.IsNullOrEmpty(keyVaultUri))
     catch (Exception ex)
     {
         // Edge Case Handling: If Azure is unreachable during startup, 
-        // log the critical failure so Application Insights can capture it.
         Console.WriteLine($"Critical Auth Failure: Unable to connect to Key Vault. {ex.Message}");
     }
 }
@@ -39,14 +38,14 @@ builder.Services.AddHttpClient<ICatalogServiceClient, CatalogHttpClient>(client 
     client.BaseAddress = new Uri(builder.Configuration["CatalogApi:BaseUrl"]!);
 }).AddStandardResilienceHandler();
 builder.Services.AddScoped<OrderService>();
+var secretKey = builder.Configuration["JwtSettings:SecretKey"];
+if (string.IsNullOrEmpty(secretKey))
+{
+    throw new InvalidOperationException("JwtSettings:SecretKey is not configured");
+}
 builder.Services.AddAuthentication("Bearer")
         .AddJwtBearer(options =>
         {
-            var secretKey = builder.Configuration["JwtSettings:SecretKey"];
-            if (string.IsNullOrEmpty(secretKey))
-            {
-                throw new InvalidOperationException("JwtSettings:SecretKey is not configured");
-            }
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
@@ -55,7 +54,7 @@ builder.Services.AddAuthentication("Bearer")
                 ValidateIssuerSigningKey = true,
                 ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
                 ValidAudience = builder.Configuration["JwtSettings:Audience"],
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!))
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
             };
         });
 builder.Services.AddAuthorization(options =>

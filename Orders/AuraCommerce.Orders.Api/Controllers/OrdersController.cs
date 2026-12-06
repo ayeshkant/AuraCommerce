@@ -1,0 +1,61 @@
+﻿using AuraCommerce.Orders.Application.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using AuraCommerce.Orders.Application.DTOs;
+using System.Security.Claims;
+using AuraCommerce.Orders.Api.Contracts;
+
+namespace AuraCommerce.Orders.Api.Controllers
+{
+    [Route("api/orders")]
+    [ApiController]
+    [Authorize]
+    public class OrdersController : ControllerBase
+    {
+        private readonly OrderService orderService;
+        private string customerId { get; set; }
+        public OrdersController(OrderService order)
+        {
+            orderService = order;
+        }
+        [HttpPost]
+        public async Task<IActionResult> CreateOrderAsync([FromHeader(Name = "Idempotency-Key")] string idempotencyKey, [FromBody] List<PlaceOrderBody> orders)
+        {
+            customerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(customerId))
+            {
+                return BadRequest("Invalid Customer id");
+            }
+            else
+            {
+                List<CreateOrderItemRequest> orderItems = new List<CreateOrderItemRequest>();
+                foreach (var item in orders)
+                {
+                    orderItems.Add(new CreateOrderItemRequest(item.ProductSku, item.Quantity ));
+                }
+                var result=await orderService.CreateOrderAsync(new CreateOrderRequest(customerId, orderItems, idempotencyKey));
+                if (result.IsSuccess)
+                {
+                    return Created();
+                }
+                return BadRequest();
+            }
+            
+        }
+        [Route("api/orders/{id}")]
+        public async Task<IActionResult> GetOrder(Guid id)
+        {
+            customerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(customerId))
+            {
+                return BadRequest("Invalid Customer id");
+            }
+            else
+            {
+                var result = await orderService.GetOrderAsync(id, customerId);
+                return Ok(result);
+            }
+        }
+    }
+}
