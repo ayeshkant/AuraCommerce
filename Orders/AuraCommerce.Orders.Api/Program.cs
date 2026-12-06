@@ -4,9 +4,30 @@ using AuraCommerce.Orders.Domain.Interfaces;
 using AuraCommerce.Orders.Infrastructure.Client;
 using AuraCommerce.Orders.Infrastructure.Context;
 using AuraCommerce.Orders.Infrastructure.Repositories;
+using Azure.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var keyVaultUri = builder.Configuration["KeyVaultUri"];
+// 2. Only attempt to connect to the cloud vault if a URI is actually provided
+if (!string.IsNullOrEmpty(keyVaultUri))
+{
+    try
+    {
+        builder.Configuration.AddAzureKeyVault(
+            new Uri(keyVaultUri),
+            new DefaultAzureCredential());
+    }
+    catch (Exception ex)
+    {
+        // Edge Case Handling: If Azure is unreachable during startup, 
+        // log the critical failure so Application Insights can capture it.
+        Console.WriteLine($"Critical Auth Failure: Unable to connect to Key Vault. {ex.Message}");
+    }
+}
 
 var connectionString = builder.Configuration.GetConnectionString("OrderDb");
 
@@ -18,7 +39,34 @@ builder.Services.AddHttpClient<ICatalogServiceClient, CatalogHttpClient>(client 
     client.BaseAddress = new Uri(builder.Configuration["CatalogApi:BaseUrl"]!);
 }).AddStandardResilienceHandler();
 builder.Services.AddScoped<OrderService>();
-
+builder.Services.AddAuthentication("Bearer")
+        .AddJwtBearer(options =>
+        {
+            var secretKey = builder.Configuration["JwtSettings:SecretKey"];
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+                ValidAudience = builder.Configuration["JwtSettings:Audience"],
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!))
+            };
+        });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireAdminRole", policy => policy.RequireRole("Admin"));
+});
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReactApp", policy =>
+    {
+        policy.WithOrigins("http://localhost:5094")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -33,6 +81,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseCors("AllowReactApp");
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
