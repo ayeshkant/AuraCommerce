@@ -29,11 +29,11 @@ namespace AuraCommerce.Orders.Api.Controllers
             }
             else if (orders.Count==0||orders==null)
             {
-                return Problem("Orders list is empty");
+                return Problem(detail: "Order list is empty",statusCode: StatusCodes.Status400BadRequest);
             }
             else if (idempotencyKey.Length>100)
             {
-                return Problem("Invalid Idempotency Key");
+                return Problem(detail: "Invalid Idempotency Key", statusCode: StatusCodes.Status400BadRequest);
             }
             else
             {
