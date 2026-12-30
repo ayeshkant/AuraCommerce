@@ -27,6 +27,14 @@ namespace AuraCommerce.Orders.Api.Controllers
             {
                 return BadRequest("Invalid Customer id");
             }
+            else if (orders.Count==0||orders==null)
+            {
+                return Problem("Orders list is empty");
+            }
+            else if (idempotencyKey.Length>100)
+            {
+                return Problem("Invalid Idempotency Key");
+            }
             else
             {
                 List<CreateOrderItemRequest> orderItems = new List<CreateOrderItemRequest>();
