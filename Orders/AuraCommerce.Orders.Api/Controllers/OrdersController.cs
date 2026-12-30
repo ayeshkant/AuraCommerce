@@ -71,7 +71,7 @@ namespace AuraCommerce.Orders.Api.Controllers
                 }
                 else
                 {
-                    return BadRequest();
+                    return Problem(detail: result.Error, statusCode: StatusCodes.Status404NotFound);
                 }
             }
         }

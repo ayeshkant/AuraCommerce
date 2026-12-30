@@ -1,3 +1,4 @@
+using AuraCommerce.Orders.Api;
 using AuraCommerce.Orders.Application.Interfaces;
 using AuraCommerce.Orders.Application.Services;
 using AuraCommerce.Orders.Domain.Interfaces;
@@ -65,6 +66,7 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<OrderExceptionHandler>();
 
 var app = builder.Build();
 app.UseExceptionHandler();

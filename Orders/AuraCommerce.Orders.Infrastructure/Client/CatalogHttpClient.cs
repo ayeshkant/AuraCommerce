@@ -1,4 +1,7 @@
 ﻿using AuraCommerce.Orders.Application.Interfaces;
+using AuraCommerce.Orders.Domain.Exceptions;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -17,16 +20,25 @@ namespace AuraCommerce.Orders.Infrastructure.Client
         }
         public async Task<ProductInfo?> GetProductAsync(string productSku)
         {
-            var response = await _httpClient.GetAsync($"/api/products/by-sku/{productSku}");
-
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            try
             {
-                return null;
+                var response = await _httpClient.GetAsync($"/api/products/by-sku/{productSku}");
+
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return null;
+                }
+
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadFromJsonAsync<ProductInfo>();
+            }
+            catch (Exception ex) when (ex is HttpRequestException
+                              or TimeoutRejectedException
+                              or BrokenCircuitException)
+            {
+                throw new CatalogUnavailableException("Catalog service is unavailable.", ex);
             }
 
-            response.EnsureSuccessStatusCode();
-
-            return await response.Content.ReadFromJsonAsync<ProductInfo>();
         }
     }
 }
