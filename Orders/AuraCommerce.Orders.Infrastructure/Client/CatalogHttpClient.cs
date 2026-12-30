@@ -22,7 +22,7 @@ namespace AuraCommerce.Orders.Infrastructure.Client
         {
             try
             {
-                var response = await _httpClient.GetAsync($"/api/products/by-sku/{productSku}");
+                var response = await _httpClient.GetAsync($"/api/products/by-sku/{Uri.EscapeDataString(productSku)}");
 
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
