@@ -1,10 +1,11 @@
-﻿using AuraCommerce.Orders.Application.Services;
+﻿using AuraCommerce.Orders.Api.Contracts;
+using AuraCommerce.Orders.Application.DTOs;
+using AuraCommerce.Orders.Application.Services;
+using AuraCommerce.Orders.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using AuraCommerce.Orders.Application.DTOs;
 using System.Security.Claims;
-using AuraCommerce.Orders.Api.Contracts;
 
 namespace AuraCommerce.Orders.Api.Controllers
 {
@@ -47,7 +48,9 @@ namespace AuraCommerce.Orders.Api.Controllers
                 {
                     return CreatedAtAction(nameof(GetOrder), new { id = result.Value }, new { orderId = result.Value });
                 }
-                return BadRequest();
+                var status = result.Type == ErrorType.Conflict? StatusCodes.Status409Conflict: StatusCodes.Status400BadRequest;
+
+                return Problem(detail: result.Error, statusCode: status);
             }
             
         }
