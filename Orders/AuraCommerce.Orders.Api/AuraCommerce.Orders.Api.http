@@ -1,7 +1,7 @@
 @identity = https://localhost:7212
 @orders = https://localhost:7014
-@password = Ayesh@123z
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjYwMDkyNGRlLTc5M2QtNGUwNi1hZjU3LTBmYTA4NjFhYTA4ZCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWUiOiJ0ZXN0MUBleGFtcGxlLmNvbSIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6IkN1c3RvbWVyIiwibmJmIjoxNzk4NzMyMDM2LCJleHAiOjE3OTg3MzU2MzYsImlzcyI6IkF1cmFDb21tZXJjZS5BdXRoIiwiYXVkIjoiQXVyYUNvbW1lcmNlLlJlYWN0QXBwIn0.fuoeodSgrIGQiXZs9lFoavW_Wcdfnexz1V5nXQQyKz0
+@password = your-new-password-here
+@token = your-new-token-here
 
 ### Register
 POST {{identity}}/api/auth/register
