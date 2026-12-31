@@ -1,6 +1,28 @@
-@AuraCommerce.Orders.Api_HostAddress = http://localhost:5094
+@identity = https://localhost:7212
+@orders = https://localhost:7014
+@password = put-your-password-here
+@token = paste-token-here
 
-GET {{AuraCommerce.Orders.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register
+POST {{identity}}/api/auth/register
+Content-Type: application/json
 
-###
+{ "email": "test@example.com", "password": "{{password}}" }
+
+### Login
+POST {{identity}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "test@example.com", "password": "{{password}}" }
+
+### Create order
+POST {{orders}}/api/orders
+Authorization: Bearer {{token}}
+Idempotency-Key: check-3
+Content-Type: application/json
+
+[ { "productSku": "Lap101", "quantity": 1 } ]
+
+### Get order
+GET {{orders}}/api/orders/7d819e6a-eff7-4653-81bb-374789d3d4b6
+Authorization: Bearer {{token}}

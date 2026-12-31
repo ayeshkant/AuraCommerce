@@ -67,6 +67,9 @@ namespace AuraCommerce.CatalogApi.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -97,6 +100,7 @@ namespace AuraCommerce.CatalogApi.Migrations
                             Id = 1,
                             CategoryId = 1,
                             CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
                             Name = "Laptop",
                             Price = 56000m,
                             SKU = "Lap101"
@@ -106,6 +110,7 @@ namespace AuraCommerce.CatalogApi.Migrations
                             Id = 2,
                             CategoryId = 2,
                             CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
                             Name = "Keyboard",
                             Price = 2000m,
                             SKU = "Key101"
@@ -115,6 +120,7 @@ namespace AuraCommerce.CatalogApi.Migrations
                             Id = 3,
                             CategoryId = 2,
                             CreatedDate = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsDeleted = false,
                             Name = "Mouse",
                             Price = 900m,
                             SKU = "Mou101"
