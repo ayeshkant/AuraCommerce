@@ -1,19 +1,19 @@
 @identity = https://localhost:7212
 @orders = https://localhost:7014
-@password = put-your-password-here
-@token = paste-token-here
+@password = Ayesh@123z
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjYwMDkyNGRlLTc5M2QtNGUwNi1hZjU3LTBmYTA4NjFhYTA4ZCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWUiOiJ0ZXN0MUBleGFtcGxlLmNvbSIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6IkN1c3RvbWVyIiwibmJmIjoxNzk4NzMyMDM2LCJleHAiOjE3OTg3MzU2MzYsImlzcyI6IkF1cmFDb21tZXJjZS5BdXRoIiwiYXVkIjoiQXVyYUNvbW1lcmNlLlJlYWN0QXBwIn0.fuoeodSgrIGQiXZs9lFoavW_Wcdfnexz1V5nXQQyKz0
 
 ### Register
 POST {{identity}}/api/auth/register
 Content-Type: application/json
 
-{ "email": "test@example.com", "password": "{{password}}" }
+{ "email": "test1@example.com", "password": "{{password}}" }
 
 ### Login
 POST {{identity}}/api/auth/login
 Content-Type: application/json
 
-{ "email": "test@example.com", "password": "{{password}}" }
+{ "email": "test1@example.com", "password": "{{password}}" }
 
 ### Create order
 POST {{orders}}/api/orders
@@ -25,4 +25,12 @@ Content-Type: application/json
 
 ### Get order
 GET {{orders}}/api/orders/7d819e6a-eff7-4653-81bb-374789d3d4b6
+Authorization: Bearer {{token}}
+
+### List orders
+GET {{orders}}/api/orders
+Authorization: Bearer {{token}}
+
+### Cancel order
+POST {{orders}}/api/orders/9072ac49-8246-4846-855c-2d9935a529cf/cancel
 Authorization: Bearer {{token}}

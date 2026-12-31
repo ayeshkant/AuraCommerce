@@ -75,5 +75,28 @@ namespace AuraCommerce.Orders.Api.Controllers
                 }
             }
         }
+        [HttpGet]
+        public async Task<IActionResult> GetOrders()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            return Ok(await orderService.GetOrdersAsync(userId));
+        }
+
+        [HttpPost("{id:guid}/cancel")]
+        public async Task<IActionResult> CancelOrder(Guid id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var result = await orderService.CancelOrderAsync(id, userId);
+            if (result.IsSuccess) return NoContent();
+
+            var status = result.Type == ErrorType.NotFound
+                ? StatusCodes.Status404NotFound
+                : StatusCodes.Status409Conflict;
+            return Problem(detail: result.Error, statusCode: status);
+        }
     }
 }

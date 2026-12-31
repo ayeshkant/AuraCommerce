@@ -19,7 +19,8 @@ namespace AuraCommerce.Orders.Infrastructure.Configurations
             builder.Property(o => o.CustomerId).IsRequired().HasMaxLength(450);
             builder.Property(o => o.IdempotencyKey).IsRequired().HasMaxLength(100);
             builder.Property(o => o.TotalAmount).HasPrecision(18, 2);
-            builder.Property(o => o.CreatedDate).IsRequired();
+            builder.Property(o => o.CreatedDate).IsRequired()
+                .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
             builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
             builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
 
