@@ -67,6 +67,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<OrderExceptionHandler>();
+builder.Services.AddHostedService<OutboxDispatcher>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
