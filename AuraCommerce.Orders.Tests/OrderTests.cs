@@ -12,7 +12,8 @@ namespace AuraCommerce.Orders.Tests
         {
             string productOneSku = "Lap101";
             string productOneName = "Laptop 101";
-            decimal unitPrice = 25;
+            decimal unitPriceOne = 25;
+            decimal unitPriceTwo = 25;
             int quantityOne = 2;
             int quantityTwo = 3;
             string productTwoSku = "Mouse101";
@@ -20,8 +21,8 @@ namespace AuraCommerce.Orders.Tests
             string idempotencyKey = "check-4";
             string customerId = "cust-test-1";
             // Arrange: make a list of two OrderItem objects
-            var dummyFirstOrderItem = new OrderItem(productOneSku, productOneName, unitPrice, quantityOne);
-            var dummySecondOrderItem = new OrderItem(productTwoSku, productTwoName, unitPrice, quantityTwo);
+            var dummyFirstOrderItem = new OrderItem(productOneSku, productOneName, unitPriceOne, quantityOne);
+            var dummySecondOrderItem = new OrderItem(productTwoSku, productTwoName, unitPriceTwo, quantityTwo);
             List<OrderItem> items = new List<OrderItem> { dummyFirstOrderItem, dummySecondOrderItem };
             // Act: create the order
             var dummyOrder = Order.Create(customerId, items, idempotencyKey);
