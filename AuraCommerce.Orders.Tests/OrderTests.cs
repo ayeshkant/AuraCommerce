@@ -10,35 +10,49 @@ namespace AuraCommerce.Orders.Tests
         [Fact]
         public void Create_CalculatesTotal()
         {
-            string productOneSku = "Lap101";
-            string productOneName = "Laptop 101";
-            decimal unitPriceOne = 25;
-            decimal unitPriceTwo = 25;
-            int quantityOne = 2;
+            decimal unitPriceTwo = 20;
             int quantityTwo = 3;
             string productTwoSku = "Mouse101";
             string productTwoName = "Mouse 101";
             string idempotencyKey = "check-4";
             string customerId = "cust-test-1";
             // Arrange: make a list of two OrderItem objects
-            var dummyFirstOrderItem = new OrderItem(productOneSku, productOneName, unitPriceOne, quantityOne);
-            var dummySecondOrderItem = new OrderItem(productTwoSku, productTwoName, unitPriceTwo, quantityTwo);
+            var dummyFirstOrderItem = CreateValidOrder();
+            var dummySecondOrderItem = CreateValidOrder(productTwoSku, productTwoName, unitPriceTwo, quantityTwo);
             List<OrderItem> items = new List<OrderItem> { dummyFirstOrderItem, dummySecondOrderItem };
             // Act: create the order
             var dummyOrder = Order.Create(customerId, items, idempotencyKey);
             // Assert: check the total
-            var expectedAmount = 125;
+            var expectedAmount = 110m;
             Assert.Equal(expectedAmount, dummyOrder.TotalAmount);
         }
         [Fact]
-        public void Create_EmptyOrder()
+        public void Create_Order_WithNoItems()
         {
             string idempotencyKey = "check-test-2";
             string customerId = "cust-test-2";
-            // Arrange: make a list of two OrderItem objects
+            // Arrange: make a list of empty OrderItem
             List<OrderItem> dummyOrderitem = new List<OrderItem> ();
             // Act: create the order
             Assert.Throws<ArgumentException>(() => Order.Create(customerId, dummyOrderitem, idempotencyKey));
+        }
+        [Fact]
+        public void Create_CancelledOrder()
+        {
+            string idempotencyKey = "check-4";
+            string customerId = "cust-test-1";
+            var dummyFirstOrderItem = CreateValidOrder();
+            List<OrderItem> items = new List<OrderItem> { dummyFirstOrderItem};
+            // Act: create the order
+            var dummyOrder = Order.Create(customerId, items, idempotencyKey);
+            var dummyOrderResult=dummyOrder.Cancel();
+            // Assert: 
+            Assert.Equal(OrderStatus.Cancelled, dummyOrder.Status);
+            Assert.True(dummyOrderResult.IsSuccess);
+        }
+        private OrderItem CreateValidOrder(string productOneSku = "Lap101", string productOneName = "Laptop 101", decimal unitPriceOne = 25,int quantityOne = 2)
+        {
+            return new OrderItem(productOneSku, productOneName, unitPriceOne, quantityOne);
         }
     }
 }
