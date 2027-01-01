@@ -51,7 +51,7 @@ namespace AuraCommerce.Orders.Tests
             Assert.True(dummyOrderResult.IsSuccess);
         }
         [Fact]
-        public void Cancel_CancelledOrder()
+        public void Cancel_AlreadyCancelledOrder_ReturnsConflict()
         {
             string idempotencyKey = "check-4";
             string customerId = "cust-test-1";
@@ -63,7 +63,7 @@ namespace AuraCommerce.Orders.Tests
             dummyOrderResult = dummyOrder.Cancel();
             Assert.Equal(OrderStatus.Cancelled, dummyOrder.Status);
             Assert.False(dummyOrderResult.IsSuccess);
-            Assert.Equal("Cannot mark as cancelled from status Cancelled.", dummyOrderResult.Error);
+            Assert.Equal($"Cannot mark as cancelled from status {OrderStatus.Cancelled}.", dummyOrderResult.Error);
         }
         private OrderItem CreateValidOrderItem(string productOneSku = "Lap101", string productOneName = "Laptop 101", decimal unitPriceOne = 25,int quantityOne = 2)
         {
