@@ -12,43 +12,20 @@ namespace AuraCommerce.Orders.Tests
 {
     public class OrderServiceTests
     {
-        [Fact]
-        public async Task GetOrder()
+        Mock<IOrderRepository> mockOrderRepository;
+        Mock<ICatalogServiceClient> mockCatalogServiceClient;
+        OrderService mockOrderService;
+        public OrderServiceTests()
         {
-            string incorrectCustomerId = "cust-incorrect-1";
-            var mockOrderRepository = new Mock<IOrderRepository>();
-            var mockCatalogServiceClient = new Mock<ICatalogServiceClient>();
-            var dummyOrder = OrderSetUp.CreateOrder();
-            mockOrderRepository.Setup(o => o.GetByIdAsync(dummyOrder.Id))
-                .ReturnsAsync(dummyOrder);
-            var mockOrderService = new OrderService(mockOrderRepository.Object, mockCatalogServiceClient.Object);
-
-            var mockOrderResponse = await mockOrderService.GetOrderAsync(dummyOrder.Id, incorrectCustomerId);
-
-            Assert.False(mockOrderResponse.IsSuccess);
-            Assert.Equal(ErrorType.NotFound, mockOrderResponse.Type);
-        }
-        [Fact]
-        public async Task Create_ExistingOrder()
-        {
-            var mockOrderRepository = new Mock<IOrderRepository>();
-            var mockCatalogServiceClient = new Mock<ICatalogServiceClient>();
-            var dummyOrderRequest = CreateOrderRequest();
-            var dummyOrder = OrderSetUp.CreateOrder(dummyOrderRequest.IdempotencyKey,dummyOrderRequest.CustomerId);
-            var mockResponse = mockOrderRepository.Setup(o => o.GetByIdempotencyKeyAsync(dummyOrderRequest.CustomerId, dummyOrderRequest.IdempotencyKey))
-                .ReturnsAsync(dummyOrder);
-            var mockOrderService = new OrderService(mockOrderRepository.Object, mockCatalogServiceClient.Object);
-
-            var mockOrderResult = await mockOrderService.CreateOrderAsync(dummyOrderRequest);
-
-            Assert.Equal(dummyOrder.Id, mockOrderResult.Value);
-            mockCatalogServiceClient.Verify(c => c.GetProductAsync(It.IsAny<string>()), Times.Never);
+            mockOrderRepository = new Mock<IOrderRepository>();
+            mockCatalogServiceClient = new Mock<ICatalogServiceClient>();
+            mockOrderService = new OrderService(mockOrderRepository.Object, mockCatalogServiceClient.Object);
         }
         private CreateOrderRequest CreateOrderRequest()
         {
             string idempotencyKey = "check-4";
             string customerId = "cust-test-1";
-            var dummyFirstCreateOrderItemRequest = new CreateOrderItemRequest("Lap101",3);
+            var dummyFirstCreateOrderItemRequest = new CreateOrderItemRequest("Lap101", 3);
             var dummySecondCreateOrderItemRequest = new CreateOrderItemRequest("Mouse102", 3);
             List<CreateOrderItemRequest> Items = new List<CreateOrderItemRequest>
             {
@@ -57,6 +34,63 @@ namespace AuraCommerce.Orders.Tests
 
             return new CreateOrderRequest(customerId, Items, idempotencyKey);
         }
-        
+
+        [Fact]
+        public async Task GetOrder_OfAnotherCustomer_ReturnsNotFound()
+        {
+            string incorrectCustomerId = "cust-incorrect-1";
+            var dummyOrder = OrderSetUp.CreateOrder();
+            mockOrderRepository.Setup(o => o.GetByIdAsync(dummyOrder.Id))
+                .ReturnsAsync(dummyOrder);
+            var mockOrderResponse = await mockOrderService.GetOrderAsync(dummyOrder.Id, incorrectCustomerId);
+
+            Assert.False(mockOrderResponse.IsSuccess);
+            Assert.Equal(ErrorType.NotFound, mockOrderResponse.Type);
+        }
+        [Fact]
+        public async Task Create_ExistingOrder_ReturnsExistingOrderId()
+        {
+            var dummyOrderRequest = CreateOrderRequest();
+            var dummyOrder = OrderSetUp.CreateOrder(dummyOrderRequest.IdempotencyKey,dummyOrderRequest.CustomerId);
+            mockOrderRepository.Setup(o => o.GetByIdempotencyKeyAsync(dummyOrderRequest.CustomerId, dummyOrderRequest.IdempotencyKey))
+                .ReturnsAsync(dummyOrder);
+            var mockOrderResult = await mockOrderService.CreateOrderAsync(dummyOrderRequest);
+
+            Assert.Equal(dummyOrder.Id, mockOrderResult.Value);
+            mockCatalogServiceClient.Verify(c => c.GetProductAsync(It.IsAny<string>()), Times.Never);
+            mockOrderRepository.Verify(r => r.SaveChangesAsync(), Times.Never);
+        }
+        [Fact]
+        public async Task Create_IncorrectOrder_ReturnsValidationError()
+        {
+            var dummyOrderRequest = CreateOrderRequest();
+            foreach (var item in dummyOrderRequest.Items)
+            {
+                mockCatalogServiceClient.Setup(c => c.GetProductAsync(item.ProductSku)).ReturnsAsync((ProductInfo?)null);
+            }
+            var mockOrderResult = await mockOrderService.CreateOrderAsync(dummyOrderRequest);
+
+            Assert.Equal(ErrorType.Validation, mockOrderResult.Type);
+            mockOrderRepository.Verify(r => r.SaveChangesAsync(), Times.Never);
+        }
+        [Fact]
+        public async Task Create_NewOrder_ReturnsSuccess()
+        {
+            var dummyOrderRequest = CreateOrderRequest();
+            var dummyOrder = OrderSetUp.CreateOrder(dummyOrderRequest.IdempotencyKey, dummyOrderRequest.CustomerId);
+            foreach (var item in dummyOrderRequest.Items)
+            {
+                ProductInfo product = new ProductInfo(item.ProductSku, "Dummy Product", 20);
+                mockCatalogServiceClient.Setup(c => c.GetProductAsync(item.ProductSku)).ReturnsAsync(product);
+            }
+            mockOrderRepository.Setup(r => r.GetByIdempotencyKeyAsync(dummyOrderRequest.CustomerId, dummyOrderRequest.IdempotencyKey))
+                .ReturnsAsync((Order?)null);
+            mockOrderRepository.Setup(r => r.AddAsync(dummyOrder));
+            mockOrderRepository.Setup(r => r.SaveChangesAsync());
+            var mockOrderResult = await mockOrderService.CreateOrderAsync(dummyOrderRequest);
+
+            Assert.NotEqual(dummyOrder.Id, mockOrderResult.Value);
+            Assert.True(mockOrderResult.IsSuccess);
+        }
     }
 }
