@@ -87,6 +87,8 @@ namespace AuraCommerce.Orders.Tests
             var mockOrderResult = await mockOrderService.CreateOrderAsync(dummyOrderRequest);
 
             Assert.True(mockOrderResult.IsSuccess);
+            mockOrderRepository.Verify(r => r.AddAsync(It.Is<Order>(o => o.TotalAmount == 120m)), Times.Once);
+            mockOrderRepository.Verify(r => r.SaveChangesAsync(), Times.Once);
         }
         [Fact]
         public async Task CancelOrder_OfAnotherCustomer_ReturnsNotFound()
