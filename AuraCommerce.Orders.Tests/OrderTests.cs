@@ -17,8 +17,8 @@ namespace AuraCommerce.Orders.Tests
             string idempotencyKey = "check-4";
             string customerId = "cust-test-1";
             // Arrange: make a list of two OrderItem objects
-            var dummyFirstOrderItem = CreateValidOrderItem();
-            var dummySecondOrderItem = CreateValidOrderItem(productTwoSku, productTwoName, unitPriceTwo, quantityTwo);
+            var dummyFirstOrderItem = CreateOrderItem();
+            var dummySecondOrderItem = CreateOrderItem(productTwoSku, productTwoName, unitPriceTwo, quantityTwo);
             List<OrderItem> items = new List<OrderItem> { dummyFirstOrderItem, dummySecondOrderItem };
             // Act: create the order
             var dummyOrder = Order.Create(customerId, items, idempotencyKey);
@@ -39,12 +39,8 @@ namespace AuraCommerce.Orders.Tests
         [Fact]
         public void Create_CancelledOrder()
         {
-            string idempotencyKey = "check-4";
-            string customerId = "cust-test-1";
-            var dummyFirstOrderItem = CreateValidOrderItem();
-            List<OrderItem> items = new List<OrderItem> { dummyFirstOrderItem};
             // Act: create the order
-            var dummyOrder = Order.Create(customerId, items, idempotencyKey);
+            var dummyOrder = CreateOrder();
             var dummyOrderResult=dummyOrder.Cancel();
             
             Assert.Equal(OrderStatus.Cancelled, dummyOrder.Status);
@@ -53,21 +49,35 @@ namespace AuraCommerce.Orders.Tests
         [Fact]
         public void Cancel_AlreadyCancelledOrder_ReturnsConflict()
         {
-            string idempotencyKey = "check-4";
-            string customerId = "cust-test-1";
-            var dummyFirstOrderItem = CreateValidOrderItem();
-            List<OrderItem> items = new List<OrderItem> { dummyFirstOrderItem };
             // Act: create the order
-            var dummyOrder = Order.Create(customerId, items, idempotencyKey);
+            var dummyOrder = CreateOrder();
             var dummyOrderResult = dummyOrder.Cancel();
             dummyOrderResult = dummyOrder.Cancel();
             Assert.Equal(OrderStatus.Cancelled, dummyOrder.Status);
             Assert.False(dummyOrderResult.IsSuccess);
             Assert.Equal($"Cannot mark as cancelled from status {OrderStatus.Cancelled}.", dummyOrderResult.Error);
         }
-        private OrderItem CreateValidOrderItem(string productOneSku = "Lap101", string productOneName = "Laptop 101", decimal unitPriceOne = 25,int quantityOne = 2)
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        public void Create_Order_WithInvalidQuantities(int quantity)
+        {
+            // one assert that uses quantity
+            Assert.Throws<ArgumentException>(() => CreateOrderItem(quantityOne: quantity));
+        }
+        private OrderItem CreateOrderItem(string productOneSku = "Lap101", string productOneName = "Laptop 101", decimal unitPriceOne = 25,int quantityOne = 2)
         {
             return new OrderItem(productOneSku, productOneName, unitPriceOne, quantityOne);
         }
+        private Order CreateOrder() 
+        {
+            string idempotencyKey = "check-4";
+            string customerId = "cust-test-1";
+            var dummyFirstOrderItem = CreateOrderItem();
+            List<OrderItem> items = new List<OrderItem> { dummyFirstOrderItem };
+            // Act: create the order
+            var dummyOrder = Order.Create(customerId, items, idempotencyKey);
+            return dummyOrder;
+        } 
     }
 }
