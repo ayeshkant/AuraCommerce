@@ -77,7 +77,6 @@ namespace AuraCommerce.Orders.Tests
         public async Task Create_NewOrder_ReturnsSuccess()
         {
             var dummyOrderRequest = CreateOrderRequest();
-            var dummyOrder = OrderSetUp.CreateOrder(dummyOrderRequest.IdempotencyKey, dummyOrderRequest.CustomerId);
             foreach (var item in dummyOrderRequest.Items)
             {
                 ProductInfo product = new ProductInfo(item.ProductSku, "Dummy Product", 20);
@@ -85,12 +84,23 @@ namespace AuraCommerce.Orders.Tests
             }
             mockOrderRepository.Setup(r => r.GetByIdempotencyKeyAsync(dummyOrderRequest.CustomerId, dummyOrderRequest.IdempotencyKey))
                 .ReturnsAsync((Order?)null);
-            mockOrderRepository.Setup(r => r.AddAsync(dummyOrder));
-            mockOrderRepository.Setup(r => r.SaveChangesAsync());
             var mockOrderResult = await mockOrderService.CreateOrderAsync(dummyOrderRequest);
 
-            Assert.NotEqual(dummyOrder.Id, mockOrderResult.Value);
             Assert.True(mockOrderResult.IsSuccess);
+        }
+        [Fact]
+        public async Task CancelOrder_OfAnotherCustomer_ReturnsNotFound()
+        {
+            string incorrectCustomerId = "cust-incorrect-1";
+            var dummyOrder = OrderSetUp.CreateOrder();
+            mockOrderRepository.Setup(o => o.GetByIdAsync(dummyOrder.Id))
+                .ReturnsAsync(dummyOrder);
+            var mockOrderResponse = await mockOrderService.CancelOrderAsync(dummyOrder.Id, incorrectCustomerId);
+
+            Assert.Equal(OrderStatus.Created,dummyOrder.Status);
+            Assert.Equal(ErrorType.NotFound, mockOrderResponse.Type);
+            mockOrderRepository.Verify(r => r.SaveChangesAsync(), Times.Never);
+            Assert.False(mockOrderResponse.IsSuccess);
         }
     }
 }
